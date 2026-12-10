@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rifa">
+<meta name="theme-color" content="#d4231b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Rifa del carro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: práctico y festivo, como el talonario de una kermés.
+   IDEA: un talonario de boletos perforado; cada número es un boleto que se aparta y se paga.
+   PICTURE: el tablero 10×10 es la imagen: libre punteado, apartado amarillo, pagado verde.
+   COLOUR and TYPE: banda roja de rifa, amarillo y verde de estatus; Barlow Condensed para números.
+   LAYOUT: banda con totales, tablero arriba, filtros, lista de quién debe; hoja inferior para editar. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#1b1513,#f5eee8);--mut:light-dark(#6d625c,#b3a79f);--line:light-dark(#d9cec7,#4a3f39);--card:light-dark(#faf6f3,#211b18);--red:light-dark(#d4231b,#b51d16);--ap:#ffc93c;--pg:light-dark(#1d9150,#27a95e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;letter-spacing:.01em}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}.wrap{max-width:820px;margin:0 auto}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:2px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding-bottom:22px;padding-top:max(20px,calc(env(safe-area-inset-top) + 12px))}
+.top h1{margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;text-wrap:balance}
+.causa{margin:6px 0 0;font-size:17px;font-weight:600;text-wrap:balance}
+.sub{margin:2px 0 18px;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{background:rgba(0,0,0,.18);border-radius:12px;padding:10px 12px}
+.st b{display:block;font:800 32px/1 "Barlow Condensed",sans-serif}
+.st span{font-size:14px;opacity:.92}
+.st i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.25);margin:14px 0 8px}
+.bar div{transition:width .4s}
+.money{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}.money b{white-space:nowrap}
+</style>
+<header class="band top"><div class="wrap">
+  <h1 id="titulo">Rifa del carro</h1>
+  <p class="causa" id="causa">A beneficio de la construcción del templo de Santa Brígida</p>
+  <p class="sub" id="sub">100 boletos</p>
+  <div class="stats">
+    <div class="st"><b id="nPg">0</b><span><i style="background:var(--pg)"></i>Pagados</span></div>
+    <div class="st"><b id="nAp">0</b><span><i style="background:var(--ap)"></i>Apartados</span></div>
+    <div class="st"><b id="nLi">100</b><span><i style="background:#fff"></i>Libres</span></div>
+  </div>
+  <div class="bar" aria-hidden="true"><div id="bPg" style="background:var(--pg);width:0"></div><div id="bAp" style="background:var(--ap);width:0"></div></div>
+  <div class="money"><span>Cobrado <b id="mPg">$0</b></span><span>Por cobrar <b id="mAp">$0</b></span><span>Meta <b id="mTot">$0</b></span></div>
+</div></header>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{flex:1 1 180px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1vw,8px)}
+.t{aspect-ratio:1;border-radius:8px;border:1.5px dashed var(--line);background:var(--card);font:800 clamp(15px,3.6vw,24px)/1 "Barlow Condensed",sans-serif;display:grid;place-items:center;padding:0;position:relative;transition:transform .12s,opacity .2s}
+.t:active{transform:scale(.92)}
+.t.ap{background:var(--ap);border:1.5px solid var(--ap);color:#3a2a00}
+.t.pg{background:var(--pg);border:1.5px solid var(--pg);color:#fff}
+.t.dim{opacity:.18}
+.t.late::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1.5px var(--ap)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);font-size:14px;margin-top:10px}
+.note{color:var(--mut);font-size:14px;margin:10px 0 0}
+.loading .grid{opacity:.4;pointer-events:none}
+</style>
+<main class="band" id="main"><div class="wrap">
+  <div class="tools">
+    <div class="chips" role="group" aria-label="Filtro">
+      <button class="chip" data-f="todos" aria-pressed="true">Todos</button>
+      <button class="chip" data-f="libre" aria-pressed="false">Libres</button>
+      <button class="chip" data-f="ap" aria-pressed="false">Apartados</button>
+      <button class="chip" data-f="pg" aria-pressed="false">Pagados</button>
+    </div>
+    <input class="search" id="q" type="search" placeholder="Buscar nombre o número" autocomplete="off">
+  </div>
+  <div class="grid" id="grid" aria-label="Boletos"></div>
+  <div class="legend"><span>Toca un número para apartarlo, marcarlo pagado o liberarlo.</span><span>● rojo: apartado hace más de <span id="diasTxt">7</span> días sin pagar</span></div>
+  <p class="note" id="estado">Cargando boletos…</p>
+</div></main>
+
+<style>
+.sec h2{font-size:28px;line-height:1.05;margin:0 0 12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.n{font:800 20px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap}
+.pill{display:inline-block;padding:1px 10px;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}
+.pill.ap{background:var(--ap);color:#3a2a00}.pill.pg{background:var(--pg);color:#fff}
+.wa{color:var(--pg);font-weight:600;white-space:nowrap}
+.empty{color:var(--mut);padding:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+details{border-top:1px solid var(--line);margin-top:28px;padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.form{display:grid;gap:12px;max-width:460px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.in{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink)}
+textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
+</style>
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h2 id="listaT">Boletos tomados</h2>
+  <div id="lista"></div>
+  <div class="row">
+    <button class="btn" id="copiarLibres">Copiar números libres</button>
+    <button class="btn" id="copiarDeben">Copiar quién debe</button>
+  </div>
+  <textarea class="in out" id="out" readonly aria-label="Texto para copiar"></textarea>
+  <details open>
+    <summary>Respaldo</summary>
+    <p class="note" style="margin-top:0">Todo se guarda sólo en este teléfono, también sin señal. Si borras la app o los datos de Safari se pierde, así que guarda un respaldo seguido: elige «Guardar en Archivos» o mándatelo por WhatsApp.</p>
+    <div class="row">
+      <button class="btn pri" id="bkSave">Guardar respaldo</button>
+      <label class="btn" style="position:relative;display:inline-flex;align-items:center;color:var(--ink);font-size:16px">Restaurar respaldo<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    </div>
+    <div class="row" id="bkAsk" hidden><span style="align-self:center" id="bkMsg"></span><button class="btn free sure" id="bkYes">Sí, restaurar</button><button class="btn" id="bkNo">Cancelar</button></div>
+    <p class="note" id="bkLast"></p>
+  </details>
+  <details style="margin-top:0">
+    <summary>Ajustes de la rifa</summary>
+    <form class="form" id="cfgForm">
+      <label>Nombre de la rifa<input class="in" id="cTit" maxlength="60"></label>
+      <label>Causa<input class="in" id="cCau" maxlength="100"></label>
+      <label>Precio por boleto (MXN)<input class="in" id="cPre" type="number" inputmode="decimal" min="0" step="1"></label>
+      <label>Fecha del sorteo<input class="in" id="cFec" maxlength="40" placeholder="Ej. 24 de diciembre"></label>
+      <label>Días para marcar un apartado como atrasado<input class="in" id="cDias" type="number" inputmode="numeric" min="1" step="1"></label>
+      <button class="btn pri" type="submit">Guardar ajustes</button>
+    </form>
+  </details>
+</div></section>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:var(--bg);border-radius:20px 20px 0 0;padding:18px max(5vw,18px) calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:11;max-height:92vh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.big{font:800 54px/1 "Barlow Condensed",sans-serif;min-width:1.6em;text-align:center;padding:6px 10px;border-radius:12px;border:2px dashed var(--line)}
+.big.ap{background:var(--ap);border:2px solid var(--ap);color:#3a2a00}.big.pg{background:var(--pg);border:2px solid var(--pg);color:#fff}
+.sh p{margin:0;color:var(--mut);font-size:15px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.seg button[aria-pressed=true][data-e=apartado]{background:var(--ap);border-color:var(--ap);color:#3a2a00}
+.seg button[aria-pressed=true][data-e=pagado]{background:var(--pg);border-color:var(--pg);color:#fff}
+.x{margin-left:auto;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);font-size:22px}
+.btn.free{color:var(--red);border-color:var(--red);background:transparent}
+.btn.free.sure{background:var(--red);color:#fff}
+.err{color:var(--red);font-size:14px;min-height:1.2em;margin:4px 0 0}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="pop">
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sNum">
+    <div class="sh"><div class="big" id="sNum">00</div><p id="sInfo">Libre</p><button class="x" id="sClose" aria-label="Cerrar">×</button></div>
+    <form class="form" id="sForm" style="max-width:none">
+      <label>Nombre<input class="in" id="fNom" maxlength="80" autocomplete="off" placeholder="¿Quién lo tomó?"></label>
+      <label>Teléfono (opcional)<input class="in" id="fTel" type="tel" inputmode="tel" maxlength="20" placeholder="10 dígitos"></label>
+      <label>Nota (opcional)<input class="in" id="fNota" maxlength="120" placeholder="Ej. paga el viernes"></label>
+      <div class="seg" role="group" aria-label="Estatus"><button type="button" data-e="apartado" aria-pressed="true">Apartado · sin pagar</button><button type="button" data-e="pagado" aria-pressed="false">Pagado</button></div>
+      <p class="err" id="fErr"></p>
+      <div class="row" style="margin:0"><button class="btn pri" type="submit" style="flex:1">Guardar</button><button class="btn free" type="button" id="fFree">Liberar boleto</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const N=100,$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0'),key=n=>'b'+p2(n);
+const mx=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(v||0);
+let T={},cfg={titulo:'Rifa del carro',causa:'A beneficio de la construcción del templo de Santa Brígida',precio:5000,fecha:'',dias:7},db=null,mode='loading',filtro='todos',q='',cur=null,est='apartado',sure=false;
+const dias=t=>t?Math.floor((Date.now()-t)/864e5):0;
+const isLate=b=>b&&b.estado==='apartado'&&dias(b.ap)>=(+cfg.dias||7);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function match(n){const b=T[n];
+  if(filtro==='libre'&&b)return false;if(filtro==='ap'&&(!b||b.estado!=='apartado'))return false;if(filtro==='pg'&&(!b||b.estado!=='pagado'))return false;
+  if(q){const s=norm(q),t=q.trim().replace(/^#/,'');return (/^\d{1,2}$/.test(t)&&+t===n)||(b&&(norm(b.nombre).includes(s)||String(b.tel||'').includes(q.trim())))}
+  return true}
+
+function render(){
+  let pg=0,ap=0;for(const n in T){T[n].estado==='pagado'?pg++:ap++}
+  const li=N-pg-ap,p=+cfg.precio||0;
+  $('#nPg').textContent=pg;$('#nAp').textContent=ap;$('#nLi').textContent=li;
+  $('#bPg').style.width=pg+'%';$('#bAp').style.width=ap+'%';
+  $('#mPg').textContent=mx(pg*p);$('#mAp').textContent=mx(ap*p);$('#mTot').textContent=mx(N*p);
+  $('#grid').innerHTML=Array.from({length:N},(_,i)=>{const n=i,b=T[n];
+    const c=b?(b.estado==='pagado'?'pg':'ap'):'';
+    const lbl=p2(n)+(b?' · '+b.nombre+' · '+(b.estado==='pagado'?'pagado':'apartado'):' · libre');
+    return `<button class="t ${c}${match(n)?'':' dim'}${isLate(b)?' late':''}" data-n="${n}" aria-label="${esc(lbl)}">${p2(n)}</button>`}).join('');
+  const rows=Object.keys(T).map(Number).filter(n=>match(n)).sort((a,b)=>{const A=T[a],B=T[b];
+    if(A.estado!==B.estado)return A.estado==='apartado'?-1:1;return a-b});
+  $('#listaT').textContent=rows.length?`Boletos tomados (${rows.length})`:'Boletos tomados';
+  $('#lista').innerHTML=rows.length?`<table class="stack"><thead><tr><th>Boleto</th><th>Nombre</th><th>Estatus</th><th>Teléfono</th><th>Nota</th></tr></thead><tbody>${rows.map(n=>{const b=T[n];
+    const d=b.estado==='apartado'?dias(b.ap):0;
+    const st=b.estado==='pagado'?'<span class="pill pg">Pagado</span>':`<span class="pill ap">Apartado</span>${d?` <small>hace ${d} d</small>`:''}`;
+    return `<tr data-n="${n}"><td class="n">${p2(n)}</td><td>${esc(b.nombre)}</td><td>${st}</td><td>${telCell(b,n)}</td><td>${esc(b.nota||'')}</td></tr>`}).join('')}</tbody></table>`
+    :`<p class="empty">${q||filtro!=='todos'?'Nada coincide con el filtro.':'Todavía no hay boletos apartados. Toca un número para empezar.'}</p>`;
+  $('#diasTxt').textContent=+cfg.dias||7;
+}
+function waNum(t){let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d.length>=11?d:''}
+function telCell(b,n){if(!b.tel)return '';const w=waNum(b.tel);
+  if(!w||b.estado!=='apartado')return esc(b.tel);
+  const msg=`Hola ${b.nombre}, te recuerdo el pago de tu boleto #${p2(n)} de la ${cfg.titulo} (${mx(cfg.precio)})${cfg.causa?'. '+cfg.causa:''}. ¡Gracias por tu apoyo!`;
+  return `${esc(b.tel)} <a class="wa" href="https://wa.me/${w}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`}
+function renderCfg(){
+  $('#titulo').textContent=cfg.titulo||'Rifa';$('#causa').textContent=cfg.causa||'';$('#causa').hidden=!cfg.causa;document.title=cfg.titulo||'Rifa del carro';
+  $('#sub').textContent=[`100 boletos`,`${mx(cfg.precio)} c/u`,cfg.fecha?`Sorteo: ${cfg.fecha}`:''].filter(Boolean).join(' · ');
+  if(document.activeElement?.closest('#cfgForm'))return;
+  $('#cTit').value=cfg.titulo||'';$('#cCau').value=cfg.causa||'';$('#cPre').value=cfg.precio??'';$('#cFec').value=cfg.fecha||'';$('#cDias').value=cfg.dias||7;
+}
+
+/* ---- guardar en este teléfono ---- */
+const LK='rifa-boletos-00';
+function stamp(t){$('#estado').textContent=t?'Guardado en este teléfono · último cambio '+new Date(t).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Guardado en este teléfono.'}
+function localSave(){const t=Date.now();try{localStorage.setItem(LK,JSON.stringify({T,cfg,t}));stamp(t)}catch(e){toast('No se pudo guardar en el teléfono. Guarda un respaldo.')}}
+function localLoad(){try{const s=JSON.parse(localStorage.getItem(LK)||'null');if(s){T=s.T||{};cfg={...cfg,...s.cfg};stamp(s.t);return true}}catch(e){}return false}
+function saveTicket(n,data){if(data)T[n]=data;else delete T[n];render();localSave()}
+function saveCfg(){renderCfg();render();localSave();toast('Ajustes guardados')}
+
+/* ---- hoja de edición ---- */
+function setEst(e){est=e;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e))}
+function openSheet(n){if(mode==='loading'||mode==='cache'){toast('Espera, conectando…');return}
+  cur=n;const b=T[n];sure=false;
+  const big=$('#sNum');big.textContent=p2(n);big.className='big'+(b?(b.estado==='pagado'?' pg':' ap'):'');
+  $('#sInfo').textContent=b?(b.estado==='pagado'?'Pagado'+(b.pg?' el '+new Date(b.pg).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''):(()=>{const d=dias(b.ap);return 'Apartado '+(d<1?'hoy':d===1?'hace 1 día':'hace '+d+' días')})()):'Libre';
+  $('#fNom').value=b?.nombre||'';$('#fTel').value=b?.tel||'';$('#fNota').value=b?.nota||'';$('#fErr').textContent='';
+  setEst(b?.estado||'apartado');const f=$('#fFree');f.style.display=b?'':'none';f.classList.remove('sure');f.textContent='Liberar boleto';
+  document.body.classList.add('open');setTimeout(()=>{if(!b)$('#fNom').focus()},260);
+}
+function closeSheet(){document.body.classList.remove('open');cur=null}
+$('#pop').addEventListener('click',e=>{if(e.target.id==='scrim'||e.target.id==='sClose')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setEst(b.dataset.e)});
+$('#sForm').addEventListener('submit',e=>{e.preventDefault();if(cur===null)return;
+  const nombre=$('#fNom').value.trim();if(!nombre){$('#fErr').textContent='Escribe el nombre de quien lo tomó.';$('#fNom').focus();return}
+  const old=T[cur]||{},now=Date.now();
+  const d={num:cur,nombre,tel:$('#fTel').value.trim(),nota:$('#fNota').value.trim(),estado:est,ap:old.ap||now,pg:est==='pagado'?(old.pg||now):null};
+  const n=cur;closeSheet();saveTicket(n,d);toast(`Boleto ${p2(n)}: ${est==='pagado'?'pagado':'apartado'} por ${nombre}`)});
+$('#fFree').addEventListener('click',()=>{const f=$('#fFree');
+  if(!sure){sure=true;f.classList.add('sure');f.textContent='Toca otra vez para liberar';return}
+  const n=cur;closeSheet();saveTicket(n,null);toast(`Boleto ${p2(n)} liberado`)});
+
+/* ---- tablero, filtros, búsqueda ---- */
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openSheet(+b.dataset.n)});
+$('#lista').addEventListener('click',e=>{if(e.target.closest('a'))return;const r=e.target.closest('tr[data-n]');if(r)openSheet(+r.dataset.n)});
+document.querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filtro=b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+
+/* ---- copiar ---- */
+async function copy(txt){const o=$('#out');
+  try{await navigator.clipboard.writeText(txt);o.style.display='none';toast('Copiado. Pégalo en WhatsApp.')}
+  catch(e){o.value=txt;o.style.display='block';o.focus();o.select();toast('Selecciona el texto y cópialo.')}}
+$('#copiarLibres').addEventListener('click',()=>{const l=[];for(let n=0;n<N;n++)if(!T[n])l.push(p2(n));
+  copy(`${cfg.titulo}${cfg.causa?'\n'+cfg.causa:''}\nBoletos disponibles (${l.length}) a ${mx(cfg.precio)}:\n${l.join(', ')||'¡Ya no quedan!'}${cfg.fecha?'\nSorteo: '+cfg.fecha:''}`)});
+$('#copiarDeben').addEventListener('click',()=>{const l=Object.keys(T).map(Number).filter(n=>T[n].estado==='apartado').sort((a,b)=>a-b);
+  copy(l.length?`Boletos apartados sin pagar (${l.length}):\n`+l.map(n=>`#${p2(n)} ${T[n].nombre}${T[n].tel?' ('+T[n].tel+')':''}`).join('\n'):'Todos los boletos apartados ya están pagados.')});
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();
+  cfg={titulo:$('#cTit').value.trim()||'Rifa del carro',causa:$('#cCau').value.trim(),precio:Math.max(0,+$('#cPre').value||0),fecha:$('#cFec').value.trim(),dias:Math.max(1,parseInt($('#cDias').value)||7)};
+  document.activeElement?.blur();saveCfg()});
+
+/* ---- respaldo en archivo ---- */
+let pend=null;
+function fecha(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`}
+$('#bkSave').addEventListener('click',async()=>{
+  const data=JSON.stringify({app:'rifa',version:1,guardado:new Date().toLocaleString('es-MX'),cfg,boletos:T},null,1);
+  const name=`rifa-respaldo-${fecha()}.json`,file=new File([data],name,{type:'application/json'});
+  const ok=()=>{$('#bkLast').textContent='Último respaldo: '+new Date().toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'});try{localStorage.setItem(LK+'-bk',Date.now())}catch(e){}};
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});ok();return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok()}
+  catch(e){copy(data);$('#bkLast').textContent='No se pudo guardar el archivo; copié el respaldo para que lo pegues en Notas.'}});
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=='rifa'||typeof o.boletos!=='object')throw 0;
+    const t={};for(const k in o.boletos){const v=o.boletos[k],n=+k;
+      if(v&&n>=0&&n<N&&typeof v.nombre==='string')t[n]={num:n,nombre:v.nombre.slice(0,80),tel:String(v.tel||'').slice(0,20),nota:String(v.nota||'').slice(0,120),estado:v.estado==='pagado'?'pagado':'apartado',ap:+v.ap||Date.now(),pg:v.estado==='pagado'?(+v.pg||Date.now()):null}}
+    pend={t,c:{...cfg,...(o.cfg||{})}};
+    $('#bkMsg').textContent=`El respaldo tiene ${Object.keys(t).length} boletos tomados. Reemplaza lo que hay ahora.`;$('#bkAsk').hidden=false}
+  catch(err){toast('Ese archivo no es un respaldo de la rifa.')}});
+$('#bkNo').addEventListener('click',()=>{pend=null;$('#bkAsk').hidden=true});
+$('#bkYes').addEventListener('click',()=>{if(!pend)return;const{t,c}=pend;pend=null;$('#bkAsk').hidden=true;
+  T=t;cfg={...cfg,...c};renderCfg();render();localSave();toast('Respaldo restaurado')});
+
+/* ---- carga ---- */
+mode='local';
+if(!localLoad())$('#estado').textContent='Todo se guarda en este teléfono.';
+try{const b=+localStorage.getItem(LK+'-bk');if(b)$('#bkLast').textContent='Último respaldo: '+new Date(b).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})}catch(e){}
+renderCfg();render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
