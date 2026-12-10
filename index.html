@@ -86,12 +86,10 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:
 .pl{display:flex;align-items:center;gap:clamp(3px,1vw,5px);width:100%;min-height:28px;padding:2px 0;border:0;background:none;color:inherit;text-align:left;font:700 clamp(12px,3.4vw,16px)/1.12 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .pl .ck{flex:none;width:clamp(11px,3vw,16px);height:clamp(11px,3vw,16px);border-radius:3px;display:grid;place-items:center}.pl .ck.y{background:var(--pg)}.pl .ck svg{width:75%;height:75%}
 .pl .nmx{overflow-wrap:anywhere}.pl .fr{color:var(--mut);font-weight:600;text-transform:none}
-.pl.late .nmx{text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:3px}
 .t:active{transform:scale(.92)}
 .t.ap{background:var(--ap);border:1.5px solid var(--ap);color:#3a2a00}
 .t.pg{background:var(--pg);border:1.5px solid var(--pg);color:#fff}
 .t.dim{opacity:.18}
-.t.late::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1.5px var(--ap)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);font-size:14px;margin-top:10px}
 .note{color:var(--mut);font-size:14px;margin:10px 0 0}
 .loading .grid,.loading .poster{opacity:.4;pointer-events:none}
@@ -109,8 +107,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:
   </div>
   <div class="grid" id="grid" aria-label="Boletos"></div>
   <div class="poster" id="poster" hidden><h3 id="pT">Rifa</h3><p class="pc" id="pC"></p><ol class="plist" id="plist"></ol></div>
-  <div class="legend" id="leg1"><span>Toca un número para apartarlo, marcarlo pagado o liberarlo.</span><span>● rojo: apartado hace más de <span id="diasTxt">7</span> días sin pagar</span></div>
-  <div class="legend" id="leg2" hidden><span>✓ verde: pagado · sin palomita: apartado, falta pagar</span><span>Subrayado rojo: lleva más de <span id="diasTxt2">7</span> días sin pagar</span></div>
+  <div class="legend" id="leg1"><span>Toca un número para apartarlo, marcarlo pagado o liberarlo.</span></div>
+  <div class="legend" id="leg2" hidden><span>✓ verde: pagado · sin palomita: apartado, falta pagar</span></div>
   <p class="note" id="estado">Cargando boletos…</p>
 </div></main>
 
@@ -157,7 +155,6 @@ textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
       <label>Causa<input class="in" id="cCau" maxlength="100"></label>
       <label>Precio por boleto (MXN)<input class="in" id="cPre" type="number" inputmode="decimal" min="0" step="1"></label>
       <label>Fecha del sorteo<input class="in" id="cFec" maxlength="40" placeholder="Ej. 24 de diciembre"></label>
-      <label>Días para marcar un apartado como atrasado<input class="in" id="cDias" type="number" inputmode="numeric" min="1" step="1"></label>
       <button class="btn pri" type="submit">Guardar ajustes</button>
     </form>
     <div style="border-top:1px solid var(--line);margin-top:28px;padding-top:18px;max-width:460px">
@@ -231,15 +228,14 @@ function render(){
   $('#grid').innerHTML=Array.from({length:N},(_,i)=>{const n=i,b=T[n];
     const c=b?(b.estado==='pagado'?'pg':'ap'):'';
     const lbl=p2(n)+(b?' · '+b.nombre+' · '+(b.estado==='pagado'?'pagado':'apartado'):' · libre');
-    return `<button class="t ${c}${match(n)?'':' dim'}${isLate(b)?' late':''}" data-n="${n}" aria-label="${esc(lbl)}">${p2(n)}</button>`}).join('');
+    return `<button class="t ${c}${match(n)?'':' dim'}" data-n="${n}" aria-label="${esc(lbl)}">${p2(n)}</button>`}).join('');
   const CK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('#plist').innerHTML=Array.from({length:N},(_,n)=>{if(!match(n))return '';const b=T[n];
     if(!b)return `<li><button class="pl" data-n="${n}"><span class="ck"></span>${p2(n)}. <span class="fr">disponible</span></button></li>`;
     const y=b.estado==='pagado';
-    return `<li><button class="pl${isLate(b)?' late':''}" data-n="${n}" aria-label="${p2(n)} ${esc(b.nombre)}, ${y?'pagado':'apartado sin pagar'}"><span class="ck${y?' y':''}">${y?CK:''}</span><span class="nmx">${p2(n)}.${esc(b.nombre)}</span></button></li>`}).join('');
+    return `<li><button class="pl" data-n="${n}" aria-label="${p2(n)} ${esc(b.nombre)}, ${y?'pagado':'apartado sin pagar'}"><span class="ck${y?' y':''}">${y?CK:''}</span><span class="nmx">${p2(n)}.${esc(b.nombre)}</span></button></li>`}).join('');
   $('#pT').textContent=cfg.titulo||'Rifa';
   $('#pC').textContent=[cfg.fecha,cfg.causa].filter(Boolean).join(' · ');
-  $('#diasTxt2').textContent=+cfg.dias||7;
   const rows=Object.keys(T).map(Number).filter(n=>match(n)).sort((a,b)=>{const A=T[a],B=T[b];
     if(A.estado!==B.estado)return A.estado==='apartado'?-1:1;return a-b});
   $('#listaT').textContent=rows.length?`Boletos tomados (${rows.length})`:'Boletos tomados';
@@ -248,7 +244,6 @@ function render(){
     const st=b.estado==='pagado'?'<span class="pill pg">Pagado</span>':`<span class="pill ap">Apartado</span>${d?` <small>hace ${d} d</small>`:''}`;
     return `<tr data-n="${n}"><td class="n">${p2(n)}</td><td>${esc(b.nombre)}</td><td>${st}</td><td>${telCell(b,n)}</td><td>${esc(b.nota||'')}</td></tr>`}).join('')}</tbody></table>`
     :`<p class="empty">${q||filtro!=='todos'?'Nada coincide con el filtro.':'Todavía no hay boletos apartados. Toca un número para empezar.'}</p>`;
-  $('#diasTxt').textContent=+cfg.dias||7;
 }
 function waNum(t){let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d.length>=11?d:''}
 function telCell(b,n){if(!b.tel)return '';const w=waNum(b.tel);
@@ -259,7 +254,7 @@ function renderCfg(){
   $('#titulo').textContent=cfg.titulo||'Rifa';$('#causa').textContent=cfg.causa||'';$('#causa').hidden=!cfg.causa;document.title=cfg.titulo||'Rifa del carro';
   $('#sub').textContent=[`100 boletos`,`${mx(cfg.precio)} c/u`,cfg.fecha?`Sorteo: ${cfg.fecha}`:''].filter(Boolean).join(' · ');
   if(document.activeElement?.closest('#cfgForm'))return;
-  $('#cTit').value=cfg.titulo||'';$('#cCau').value=cfg.causa||'';$('#cPre').value=cfg.precio??'';$('#cFec').value=cfg.fecha||'';$('#cDias').value=cfg.dias||7;
+  $('#cTit').value=cfg.titulo||'';$('#cCau').value=cfg.causa||'';$('#cPre').value=cfg.precio??'';$('#cFec').value=cfg.fecha||'';
 }
 
 /* ---- guardar en este teléfono ---- */
@@ -314,7 +309,7 @@ $('#copiarLibres').addEventListener('click',()=>{const l=[];for(let n=0;n<N;n++)
 $('#copiarDeben').addEventListener('click',()=>{const l=Object.keys(T).map(Number).filter(n=>T[n].estado==='apartado').sort((a,b)=>a-b);
   copy(l.length?`Boletos apartados sin pagar (${l.length}):\n`+l.map(n=>`#${p2(n)} ${T[n].nombre}${T[n].tel?' ('+T[n].tel+')':''}`).join('\n'):'Todos los boletos apartados ya están pagados.')});
 $('#cfgForm').addEventListener('submit',e=>{e.preventDefault();
-  cfg={titulo:$('#cTit').value.trim()||'Rifa del carro',causa:$('#cCau').value.trim(),precio:Math.max(0,+$('#cPre').value||0),fecha:$('#cFec').value.trim(),dias:Math.max(1,parseInt($('#cDias').value)||7)};
+  cfg={titulo:$('#cTit').value.trim()||'Rifa del carro',causa:$('#cCau').value.trim(),precio:Math.max(0,+$('#cPre').value||0),fecha:$('#cFec').value.trim(),dias:cfg.dias||7};
   document.activeElement?.blur();saveCfg()});
 
 /* ---- respaldo en archivo ---- */
