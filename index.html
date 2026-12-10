@@ -68,8 +68,25 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:
 .chip{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .search{flex:1 1 180px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}
+.grid[hidden],.poster[hidden],.legend[hidden]{display:none}
 .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1vw,8px)}
 .t{aspect-ratio:1;border-radius:8px;border:1.5px dashed var(--line);background:var(--card);font:800 clamp(15px,3.6vw,24px)/1 "Barlow Condensed",sans-serif;display:grid;place-items:center;padding:0;position:relative;transition:transform .12s,opacity .2s}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.views{flex:1 1 220px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px;max-width:360px}
+.snap{display:inline-flex;align-items:center;gap:8px;min-height:52px}.snap svg{width:22px;height:22px}
+.ipop{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 16px calc(20px + env(safe-area-inset-bottom));color:#fff;text-align:center}
+.ipop[hidden]{display:none}.ipop img{max-width:100%;max-height:72vh;border-radius:10px;background:#fff;-webkit-touch-callout:default}
+.views button{min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:600}
+.views button[aria-pressed=true]{background:var(--red);color:#fff}
+.poster{--pi:light-dark(#2a2860,#dcdaff);background:light-dark(#fff,#1d1a2e);color:var(--pi);border:1.5px solid var(--line);border-radius:18px;padding:16px clamp(12px,3vw,24px) 18px}
+.poster h3{margin:0;font:800 clamp(26px,6vw,40px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-wrap:balance}
+.poster .pc{margin:4px 0 12px;font-weight:600;font-size:14px;color:var(--mut)}
+.plist{list-style:none;margin:0;padding:0;columns:3;column-gap:clamp(6px,2vw,16px)}
+.plist li{break-inside:avoid}
+.pl{display:flex;align-items:center;gap:clamp(3px,1vw,5px);width:100%;min-height:28px;padding:2px 0;border:0;background:none;color:inherit;text-align:left;font:700 clamp(12px,3.4vw,16px)/1.12 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.pl .ck{flex:none;width:clamp(11px,3vw,16px);height:clamp(11px,3vw,16px);border-radius:3px;display:grid;place-items:center}.pl .ck.y{background:var(--pg)}.pl .ck svg{width:75%;height:75%}
+.pl .nmx{overflow-wrap:anywhere}.pl .fr{color:var(--mut);font-weight:600;text-transform:none}
+.pl.late .nmx{text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:3px}
 .t:active{transform:scale(.92)}
 .t.ap{background:var(--ap);border:1.5px solid var(--ap);color:#3a2a00}
 .t.pg{background:var(--pg);border:1.5px solid var(--pg);color:#fff}
@@ -77,9 +94,10 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:
 .t.late::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1.5px var(--ap)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);font-size:14px;margin-top:10px}
 .note{color:var(--mut);font-size:14px;margin:10px 0 0}
-.loading .grid{opacity:.4;pointer-events:none}
+.loading .grid,.loading .poster{opacity:.4;pointer-events:none}
 </style>
 <main class="band" id="main"><div class="wrap">
+  <div class="vbar"><div class="views" role="group" aria-label="Vista"><button data-v="num" aria-pressed="true">Números</button><button data-v="lista" aria-pressed="false">Lista</button></div><button class="btn snap" id="snap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Guardar imagen</button></div>
   <div class="tools">
     <div class="chips" role="group" aria-label="Filtro">
       <button class="chip" data-f="todos" aria-pressed="true">Todos</button>
@@ -90,7 +108,9 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--ap);outline-offset:
     <input class="search" id="q" type="search" placeholder="Buscar nombre o número" autocomplete="off">
   </div>
   <div class="grid" id="grid" aria-label="Boletos"></div>
-  <div class="legend"><span>Toca un número para apartarlo, marcarlo pagado o liberarlo.</span><span>● rojo: apartado hace más de <span id="diasTxt">7</span> días sin pagar</span></div>
+  <div class="poster" id="poster" hidden><h3 id="pT">Rifa</h3><p class="pc" id="pC"></p><ol class="plist" id="plist"></ol></div>
+  <div class="legend" id="leg1"><span>Toca un número para apartarlo, marcarlo pagado o liberarlo.</span><span>● rojo: apartado hace más de <span id="diasTxt">7</span> días sin pagar</span></div>
+  <div class="legend" id="leg2" hidden><span>✓ verde: pagado · sin palomita: apartado, falta pagar</span><span>Subrayado rojo: lleva más de <span id="diasTxt2">7</span> días sin pagar</span></div>
   <p class="note" id="estado">Cargando boletos…</p>
 </div></main>
 
@@ -177,6 +197,7 @@ textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="ipop" id="ipop" hidden role="dialog" aria-label="Imagen"><img id="ipImg" alt="Imagen de la rifa"><p style="margin:0">Mantén presionada la imagen y elige «Guardar en Fotos» o «Compartir».</p><button class="btn" id="ipClose" style="color:var(--ink)">Cerrar</button></div>
 
 <script>
 {
@@ -205,6 +226,14 @@ function render(){
     const c=b?(b.estado==='pagado'?'pg':'ap'):'';
     const lbl=p2(n)+(b?' · '+b.nombre+' · '+(b.estado==='pagado'?'pagado':'apartado'):' · libre');
     return `<button class="t ${c}${match(n)?'':' dim'}${isLate(b)?' late':''}" data-n="${n}" aria-label="${esc(lbl)}">${p2(n)}</button>`}).join('');
+  const CK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('#plist').innerHTML=Array.from({length:N},(_,n)=>{if(!match(n))return '';const b=T[n];
+    if(!b)return `<li><button class="pl" data-n="${n}"><span class="ck"></span>${p2(n)}. <span class="fr">disponible</span></button></li>`;
+    const y=b.estado==='pagado';
+    return `<li><button class="pl${isLate(b)?' late':''}" data-n="${n}" aria-label="${p2(n)} ${esc(b.nombre)}, ${y?'pagado':'apartado sin pagar'}"><span class="ck${y?' y':''}">${y?CK:''}</span><span class="nmx">${p2(n)}.${esc(b.nombre)}</span></button></li>`}).join('');
+  $('#pT').textContent=cfg.titulo||'Rifa';
+  $('#pC').textContent=[cfg.fecha,cfg.causa].filter(Boolean).join(' · ');
+  $('#diasTxt2').textContent=+cfg.dias||7;
   const rows=Object.keys(T).map(Number).filter(n=>match(n)).sort((a,b)=>{const A=T[a],B=T[b];
     if(A.estado!==B.estado)return A.estado==='apartado'?-1:1;return a-b});
   $('#listaT').textContent=rows.length?`Boletos tomados (${rows.length})`:'Boletos tomados';
@@ -260,6 +289,11 @@ $('#fFree').addEventListener('click',()=>{const f=$('#fFree');
 
 /* ---- tablero, filtros, búsqueda ---- */
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('.t');if(b)openSheet(+b.dataset.n)});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('.pl');if(b)openSheet(+b.dataset.n)});
+function setVista(v){const l=v==='lista';$('#grid').hidden=l;$('#leg1').hidden=l;$('#poster').hidden=!l;$('#leg2').hidden=!l;
+  document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));try{localStorage.setItem('rifa-vista',v)}catch(e){}}
+document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVista(b.dataset.v)});
+try{setVista(localStorage.getItem('rifa-vista')||'num')}catch(e){setVista('num')}
 $('#lista').addEventListener('click',e=>{if(e.target.closest('a'))return;const r=e.target.closest('tr[data-n]');if(r)openSheet(+r.dataset.n)});
 document.querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filtro=b.dataset.f;
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
@@ -298,6 +332,66 @@ $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
 $('#bkNo').addEventListener('click',()=>{pend=null;$('#bkAsk').hidden=true});
 $('#bkYes').addEventListener('click',()=>{if(!pend)return;const{t,c}=pend;pend=null;$('#bkAsk').hidden=true;
   T=t;cfg={...cfg,...c};renderCfg();render();localSave();toast('Respaldo restaurado')});
+
+/* ---- guardar imagen de la vista ---- */
+try{document.fonts&&['800 40px "Barlow Condensed"','700 30px "Barlow Condensed"','600 20px Barlow','400 20px Barlow'].forEach(f=>document.fonts.load(f).catch(()=>{}))}catch(e){}
+const CF='"Barlow Condensed","Arial Narrow",sans-serif',BF='Barlow,Arial,sans-serif',NAVY='#2a2860',RED='#d4231b',YEL='#ffc93c',GRN='#1d9150';
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+function fit(c,t,max,size,w,fam,min){let s=size;c.font=`${w} ${s}px ${fam}`;while(c.measureText(t).width>max&&s>(min||14)){s--;c.font=`${w} ${s}px ${fam}`}return s}
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+function counts(){let pg=0,ap=0;for(const n in T)T[n].estado==='pagado'?pg++:ap++;return{pg,ap,li:N-pg-ap}}
+function stamp2(){return 'Actualizado '+new Date().toLocaleString('es-MX',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}
+function check(c,x,y,s){c.fillStyle=GRN;rr(c,x,y,s,s,s*.22);c.fill();c.strokeStyle='#fff';c.lineWidth=s*.14;c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(x+s*.22,y+s*.53);c.lineTo(x+s*.42,y+s*.72);c.lineTo(x+s*.78,y+s*.3);c.stroke()}
+function canvas(W,H){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.textBaseline='alphabetic';return[cv,c]}
+function imgNumeros(){
+  const W=1080,P=56,g=12,s=(W-2*P-9*g)/10,band=330,H=band+40+10*s+9*g+150;
+  const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.fillStyle=RED;c.fillRect(0,0,W,band);c.fillStyle='#fff';
+  fit(c,cfg.titulo||'Rifa',W-2*P,82,800,CF);c.fillText(cfg.titulo||'Rifa',P,108);
+  if(cfg.causa){fit(c,cfg.causa,W-2*P,34,600,BF);c.fillText(cfg.causa,P,160)}
+  const sub=[`100 boletos`,`${mx(cfg.precio)} c/u`,cfg.fecha?`Sorteo: ${cfg.fecha}`:''].filter(Boolean).join(' · ');
+  fit(c,sub,W-2*P,30,400,BF);c.globalAlpha=.92;c.fillText(sub,P,206);c.globalAlpha=1;
+  const k=counts();let x=P;const y=272;
+  [[GRN,pl(k.pg,'pagado','pagados')],[YEL,pl(k.ap,'apartado','apartados')],['#fff',pl(k.li,'libre','libres')]].forEach(([col,t])=>{c.fillStyle=col;rr(c,x,y-26,28,28,6);c.fill();
+    c.fillStyle='#fff';c.font=`700 36px ${CF}`;c.fillText(t,x+40,y);x+=40+c.measureText(t).width+40});
+  for(let n=0;n<N;n++){const b=T[n],cx=P+(n%10)*(s+g),cy=band+40+Math.floor(n/10)*(s+g);
+    rr(c,cx,cy,s,s,12);
+    if(b){c.fillStyle=b.estado==='pagado'?GRN:YEL;c.fill()}
+    else{c.fillStyle='#faf6f3';c.fill();c.setLineDash([7,6]);c.strokeStyle='#c9bdb5';c.lineWidth=2.5;c.stroke();c.setLineDash([])}
+    c.fillStyle=b?(b.estado==='pagado'?'#fff':'#3a2a00'):'#1b1513';c.font=`800 ${s*.5}px ${CF}`;c.textAlign='center';c.fillText(p2(n),cx+s/2,cy+s*.66);c.textAlign='left'}
+  let ly=band+40+10*s+9*g+56;x=P;
+  [[GRN,'Pagado'],[YEL,'Apartado, falta pagar'],['#faf6f3','Libre']].forEach(([col,t])=>{c.fillStyle=col;rr(c,x,ly-24,28,28,6);c.fill();if(col==='#faf6f3'){c.strokeStyle='#c9bdb5';c.lineWidth=2;c.stroke()}
+    c.fillStyle='#1b1513';c.font=`600 28px ${BF}`;c.fillText(t,x+38,ly);x+=38+c.measureText(t).width+36});
+  c.fillStyle='#857a73';c.font=`400 24px ${BF}`;c.fillText(stamp2(),P,ly+52);
+  return cv}
+function imgLista(){
+  const W=1080,P=48,cg=22,rows=34,rh=38,colW=(W-2*P-2*cg)/3,top=250,H=top+rows*rh+120;
+  const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.fillStyle=NAVY;const t=(cfg.titulo||'Rifa').toUpperCase();fit(c,t,W-2*P,92,800,CF);c.fillText(t,P,104);
+  const sub=[cfg.fecha,cfg.causa].filter(Boolean).join(' · ');
+  if(sub){c.fillStyle='#5d5a85';fit(c,sub,W-2*P,32,600,BF);c.fillText(sub,P,154)}
+  const k=counts();c.fillStyle=NAVY;c.font=`700 32px ${CF}`;
+  const tl=[pl(k.pg,'pagado','pagados'),pl(k.ap,'apartado','apartados'),pl(k.li,'libre','libres'),mx(cfg.precio)+' c/u'].join(' · ').toUpperCase();fit(c,tl,W-2*P,32,700,CF);c.fillText(tl,P,204);
+  c.fillStyle='#e7e4f2';c.fillRect(P,top-26,W-2*P,2);
+  let fs=27;for(let n=0;n<N;n++)if(T[n])fs=Math.min(fs,fit(c,p2(n)+'.'+String(T[n].nombre).toUpperCase(),colW-34,27,700,CF,19));
+  for(let n=0;n<N;n++){const col=Math.floor(n/rows),row=n%rows,x=P+col*(colW+cg),y=top+row*rh+rh*.72,b=T[n],bx=26,tx=x+bx+8,mw=colW-bx-8;
+    if(b&&b.estado==='pagado')check(c,x,y-21,bx);
+    if(b){c.fillStyle=NAVY;const s=p2(n)+'.'+String(b.nombre).toUpperCase();fit(c,s,mw,fs,700,CF,14);c.fillText(s,tx,y)}
+    else{c.fillStyle=NAVY;c.font=`700 ${fs}px ${CF}`;c.fillText(p2(n)+'.',tx,y);const w=c.measureText(p2(n)+'. ').width;c.fillStyle='#9a96b3';c.font=`600 24px ${BF}`;c.fillText('disponible',tx+w,y)}}
+  const ly=top+rows*rh+50;check(c,P,ly-22,26);c.fillStyle='#5d5a85';c.font=`600 26px ${BF}`;c.fillText('Pagado · sin palomita: apartado, falta pagar',P+36,ly);
+  c.font=`400 22px ${BF}`;c.fillStyle='#8c88a8';c.fillText(stamp2(),P,ly+42);
+  return cv}
+function dataBlob(u){const[h,d]=u.split(','),bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/png'})}
+function showImg(url){$('#ipImg').src=url;$('#ipop').hidden=false}
+$('#ipClose').addEventListener('click',()=>{$('#ipop').hidden=true;$('#ipImg').removeAttribute('src')});
+$('#snap').addEventListener('click',()=>{const lista=!$('#poster').hidden;let url;
+  try{url=(lista?imgLista():imgNumeros()).toDataURL('image/png')}catch(e){toast('No se pudo crear la imagen.');return}
+  saveImg(dataBlob(url),`rifa-${lista?'lista':'numeros'}-${fecha()}.png`,url)});
+async function saveImg(blob,name,url){const f=new File([blob],name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  showImg(url)}
 
 /* ---- carga ---- */
 mode='local';
