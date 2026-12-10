@@ -123,7 +123,7 @@ td.n{font:800 20px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap}
 .pill.ap{background:var(--ap);color:#3a2a00}.pill.pg{background:var(--pg);color:#fff}
 .wa{color:var(--pg);font-weight:600;white-space:nowrap}
 .empty{color:var(--mut);padding:14px 0}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.row[hidden]{display:none}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 details{border-top:1px solid var(--line);margin-top:28px;padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -160,6 +160,12 @@ textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
       <label>Días para marcar un apartado como atrasado<input class="in" id="cDias" type="number" inputmode="numeric" min="1" step="1"></label>
       <button class="btn pri" type="submit">Guardar ajustes</button>
     </form>
+    <div style="border-top:1px solid var(--line);margin-top:28px;padding-top:18px;max-width:460px">
+      <p class="note" style="margin:0 0 10px">Para empezar una rifa nueva. Te recomiendo guardar un respaldo antes.</p>
+      <button class="btn free" type="button" id="clrBtn">Borrar todos los boletos</button>
+      <div class="row" id="clrAsk" hidden><span id="clrMsg" style="flex-basis:100%"></span><button class="btn free sure" id="clrYes" type="button">Sí, borrar todo</button><button class="btn" id="clrNo" type="button">Cancelar</button></div>
+      <div class="row" id="clrDone" hidden><span id="clrDoneMsg" style="align-self:center"></span><button class="btn" id="clrUndo" type="button">Deshacer</button></div>
+    </div>
   </details>
 </div></section>
 
@@ -392,6 +398,16 @@ async function saveImg(blob,name,url){const f=new File([blob],name,{type:'image/
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}
   catch(e){if(e&&e.name==='AbortError')return}
   showImg(url)}
+
+/* ---- borrar todos los boletos ---- */
+let undoT=null;
+$('#clrBtn').addEventListener('click',()=>{const k=Object.keys(T).length;if(!k){toast('No hay boletos que borrar.');return}
+  $('#clrMsg').textContent=`Se van a liberar los ${k} boletos tomados (nombres, teléfonos y pagos). Los ajustes se quedan igual.`;$('#clrAsk').hidden=false;$('#clrDone').hidden=true});
+$('#clrNo').addEventListener('click',()=>{$('#clrAsk').hidden=true});
+$('#clrYes').addEventListener('click',async()=>{$('#clrAsk').hidden=true;undoT={...T};const k=Object.keys(undoT).length;
+  await replaceAll({});$('#clrDoneMsg').textContent=`Se borraron ${k} boletos.`;$('#clrDone').hidden=false;toast('Todos los boletos quedaron libres')});
+$('#clrUndo').addEventListener('click',async()=>{if(!undoT)return;const t=undoT;undoT=null;$('#clrDone').hidden=true;await replaceAll(t);toast('Boletos recuperados')});
+function replaceAll(t){T=t;render();localSave()}
 
 /* ---- carga ---- */
 mode='local';
