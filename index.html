@@ -373,9 +373,9 @@ function imgNumeros(){
   const k=counts();let x=P;const y=272;
   [[GRN,pl(k.pg,'pagado','pagados')],[YEL,pl(k.ap,'apartado','apartados')],['#fff',pl(k.li,'libre','libres')]].forEach(([col,t])=>{c.fillStyle=col;rr(c,x,y-26,28,28,6);c.fill();
     c.fillStyle='#fff';c.font=`700 36px ${CF}`;c.fillText(t,x+40,y);x+=40+c.measureText(t).width+40});
-  {const by=320,bw=W-2*P,bh=18;c.fillStyle='rgba(0,0,0,.22)';rr(c,P,by,bw,bh,9);c.fill();
-   c.save();rr(c,P,by,bw,bh,9);c.clip();c.fillStyle=GRN;c.fillRect(P,by,bw*k.pg/N,bh);c.fillStyle=YEL;c.fillRect(P+bw*k.pg/N,by,bw*k.ap/N,bh);c.restore();
-   c.fillStyle='#fff';c.font=`600 27px ${BF}`;c.fillText(`${k.pg}% pagado · ${mx(k.pg*cfg.precio)} de ${mx(N*cfg.precio)}`,P,370)}
+  {const sel=k.pg+k.ap,lt=sel>=N?'¡Todos los boletos seleccionados!':`${sel} de ${N} boletos seleccionados · ${N-sel===1?'queda 1 libre':'quedan '+(N-sel)+' libres'}`;const by=320,bw=W-2*P,bh=18;c.fillStyle='rgba(0,0,0,.25)';rr(c,P,by,bw,bh,9);c.fill();
+   if(sel){c.save();rr(c,P,by,bw,bh,9);c.clip();c.fillStyle='#fff';c.fillRect(P,by,bw*sel/N,bh);c.restore()}
+   c.fillStyle='#fff';c.font=`600 27px ${BF}`;c.fillText(lt,P,370)}
   for(let n=0;n<N;n++){const b=T[n],cx=P+(n%10)*(cw+g),cy=gy+Math.floor(n/10)*(ch+g),pg=b&&b.estado==='pagado';
     rr(c,cx,cy,cw,ch,10);
     if(b){c.fillStyle=pg?GRN:YEL;c.fill()}
@@ -401,9 +401,9 @@ function imgLista(){
   if(sub){c.fillStyle='#5d5a85';fit(c,sub,TW,32,600,BF);c.fillText(sub,P,154)}
   const k=counts();c.fillStyle=NAVY;c.font=`700 32px ${CF}`;
   const tl=[pl(k.pg,'pagado','pagados'),pl(k.ap,'apartado','apartados'),pl(k.li,'libre','libres'),mx(cfg.precio)+' c/u'].join(' · ').toUpperCase();fit(c,tl,TW,32,700,CF);c.fillText(tl,P,204);
-  {const by=222,bw=TW,bh=14;c.fillStyle='#e7e4f2';rr(c,P,by,bw,bh,7);c.fill();
-   c.save();rr(c,P,by,bw,bh,7);c.clip();c.fillStyle=GRN;c.fillRect(P,by,bw*k.pg/N,bh);c.fillStyle=YEL;c.fillRect(P+bw*k.pg/N,by,bw*k.ap/N,bh);c.restore();
-   c.fillStyle='#5d5a85';c.font=`600 25px ${BF}`;c.fillText(`${k.pg}% pagado · ${mx(k.pg*cfg.precio)} de ${mx(N*cfg.precio)}`,P,268)}
+  {const sel=k.pg+k.ap,lt=sel>=N?'¡Todos los boletos seleccionados!':`${sel} de ${N} boletos seleccionados · ${N-sel===1?'queda 1 libre':'quedan '+(N-sel)+' libres'}`;const by=222,bw=TW,bh=14;c.fillStyle='#e7e4f2';rr(c,P,by,bw,bh,7);c.fill();
+   if(sel){c.save();rr(c,P,by,bw,bh,7);c.clip();c.fillStyle=NAVY;c.fillRect(P,by,bw*sel/N,bh);c.restore()}
+   c.fillStyle='#5d5a85';c.font=`600 25px ${BF}`;c.fillText(lt,P,268)}
   c.fillStyle='#e7e4f2';c.fillRect(P,top-30,W-2*P,2);
   let fs=27;for(let n=0;n<N;n++)if(T[n])fs=Math.min(fs,fit(c,p2(n)+'.'+String(T[n].nombre).toUpperCase(),colW-34,27,700,CF,19));
   for(let n=0;n<N;n++){const col=Math.floor(n/rows),row=n%rows,x=P+col*(colW+cg),y=top+row*rh+rh*.72,b=T[n],bx=26,tx=x+bx+8,mw=colW-bx-8;
