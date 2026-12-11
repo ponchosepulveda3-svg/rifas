@@ -363,7 +363,7 @@ function drawSaint(c,x,y,h){if(!SAINT.complete||!SAINT.naturalWidth)return 0;con
   c.save();c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle='#fff';rr(c,x-6,y-6,w+12,h+12,16);c.fill();c.restore();
   c.save();rr(c,x,y,w,h,11);c.clip();c.drawImage(SAINT,x,y,w,h);c.restore();return w+12}
 function imgNumeros(){
-  const W=1080,P=50,g=9,cw=(W-2*P-9*g)/10,ch=86,band=330,gy=band+36,H=gy+10*ch+9*g+140;
+  const W=1080,P=50,g=9,cw=(W-2*P-9*g)/10,ch=86,band=396,gy=band+36,H=gy+10*ch+9*g+140;
   const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
   c.fillStyle=RED;c.fillRect(0,0,W,band);const sw=drawSaint(c,W-P-Math.round(268*SAINT.naturalWidth/(SAINT.naturalHeight||1)),30,268),TW=W-2*P-(sw?sw+24:0);c.fillStyle='#fff';
   fit(c,cfg.titulo||'Rifa',TW,82,800,CF);c.fillText(cfg.titulo||'Rifa',P,108);
@@ -373,6 +373,9 @@ function imgNumeros(){
   const k=counts();let x=P;const y=272;
   [[GRN,pl(k.pg,'pagado','pagados')],[YEL,pl(k.ap,'apartado','apartados')],['#fff',pl(k.li,'libre','libres')]].forEach(([col,t])=>{c.fillStyle=col;rr(c,x,y-26,28,28,6);c.fill();
     c.fillStyle='#fff';c.font=`700 36px ${CF}`;c.fillText(t,x+40,y);x+=40+c.measureText(t).width+40});
+  {const by=320,bw=W-2*P,bh=18;c.fillStyle='rgba(0,0,0,.22)';rr(c,P,by,bw,bh,9);c.fill();
+   c.save();rr(c,P,by,bw,bh,9);c.clip();c.fillStyle=GRN;c.fillRect(P,by,bw*k.pg/N,bh);c.fillStyle=YEL;c.fillRect(P+bw*k.pg/N,by,bw*k.ap/N,bh);c.restore();
+   c.fillStyle='#fff';c.font=`600 27px ${BF}`;c.fillText(`${k.pg}% pagado · ${mx(k.pg*cfg.precio)} de ${mx(N*cfg.precio)}`,P,370)}
   for(let n=0;n<N;n++){const b=T[n],cx=P+(n%10)*(cw+g),cy=gy+Math.floor(n/10)*(ch+g),pg=b&&b.estado==='pagado';
     rr(c,cx,cy,cw,ch,10);
     if(b){c.fillStyle=pg?GRN:YEL;c.fill()}
@@ -391,14 +394,17 @@ function imgNumeros(){
   c.fillStyle='#857a73';c.font=`400 24px ${BF}`;c.fillText(stamp2(),P,ly+52);
   return cv}
 function imgLista(){
-  const W=1080,P=48,cg=22,rows=34,rh=38,colW=(W-2*P-2*cg)/3,top=250,H=top+rows*rh+120;
+  const W=1080,P=48,cg=22,rows=34,rh=38,colW=(W-2*P-2*cg)/3,top=318,H=top+rows*rh+120;
   const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);const sw=drawSaint(c,W-P-Math.round(196*SAINT.naturalWidth/(SAINT.naturalHeight||1)),26,196),TW=W-2*P-(sw?sw+20:0);
   c.fillStyle=NAVY;const t=(cfg.titulo||'Rifa').toUpperCase();fit(c,t,TW,92,800,CF);c.fillText(t,P,104);
   const sub=[cfg.fecha,cfg.causa].filter(Boolean).join(' · ');
   if(sub){c.fillStyle='#5d5a85';fit(c,sub,TW,32,600,BF);c.fillText(sub,P,154)}
   const k=counts();c.fillStyle=NAVY;c.font=`700 32px ${CF}`;
   const tl=[pl(k.pg,'pagado','pagados'),pl(k.ap,'apartado','apartados'),pl(k.li,'libre','libres'),mx(cfg.precio)+' c/u'].join(' · ').toUpperCase();fit(c,tl,TW,32,700,CF);c.fillText(tl,P,204);
-  c.fillStyle='#e7e4f2';c.fillRect(P,top-26,TW,2);
+  {const by=222,bw=TW,bh=14;c.fillStyle='#e7e4f2';rr(c,P,by,bw,bh,7);c.fill();
+   c.save();rr(c,P,by,bw,bh,7);c.clip();c.fillStyle=GRN;c.fillRect(P,by,bw*k.pg/N,bh);c.fillStyle=YEL;c.fillRect(P+bw*k.pg/N,by,bw*k.ap/N,bh);c.restore();
+   c.fillStyle='#5d5a85';c.font=`600 25px ${BF}`;c.fillText(`${k.pg}% pagado · ${mx(k.pg*cfg.precio)} de ${mx(N*cfg.precio)}`,P,268)}
+  c.fillStyle='#e7e4f2';c.fillRect(P,top-30,W-2*P,2);
   let fs=27;for(let n=0;n<N;n++)if(T[n])fs=Math.min(fs,fit(c,p2(n)+'.'+String(T[n].nombre).toUpperCase(),colW-34,27,700,CF,19));
   for(let n=0;n<N;n++){const col=Math.floor(n/rows),row=n%rows,x=P+col*(colW+cg),y=top+row*rh+rh*.72,b=T[n],bx=26,tx=x+bx+8,mw=colW-bx-8;
     if(b&&b.estado==='pagado')check(c,x,y-21,bx);
