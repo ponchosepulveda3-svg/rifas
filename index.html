@@ -131,6 +131,7 @@ details{border-top:1px solid var(--line);margin-top:28px;padding-top:14px}summar
 .form{display:grid;gap:12px;max-width:460px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .in{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink)}
+textarea.in:not(.out){resize:vertical;line-height:1.35}
 textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
 </style>
 <section class="band sec" style="padding-top:0"><div class="wrap">
@@ -158,6 +159,9 @@ textarea.out{width:100%;min-height:120px;margin-top:10px;display:none}
       <label>Causa<input class="in" id="cCau" maxlength="100"></label>
       <label>Precio por boleto (MXN)<input class="in" id="cPre" type="number" inputmode="decimal" min="0" step="1"></label>
       <label>Fecha del sorteo<input class="in" id="cFec" maxlength="40" placeholder="Ej. 24 de diciembre"></label>
+      <label>Datos para pagar (salen en la imagen para WhatsApp)<textarea class="in" id="cPago" rows="3" maxlength="200" placeholder="Banco
+Número de cuenta
+A nombre de"></textarea></label>
       <button class="btn pri" type="submit">Guardar ajustes</button>
     </form>
     <div style="border-top:1px solid var(--line);margin-top:28px;padding-top:18px;max-width:460px">
@@ -257,7 +261,7 @@ function renderCfg(){
   $('#titulo').textContent=cfg.titulo||'Rifa';$('#causa').textContent=cfg.causa||'';$('#causa').hidden=!cfg.causa;document.title=cfg.titulo||'Rifa del carro';
   $('#sub').textContent=[`100 boletos`,`${mx(cfg.precio)} c/u`,cfg.fecha?`Sorteo: ${cfg.fecha}`:''].filter(Boolean).join(' · ');
   if(document.activeElement?.closest('#cfgForm'))return;
-  $('#cTit').value=cfg.titulo||'';$('#cCau').value=cfg.causa||'';$('#cPre').value=cfg.precio??'';$('#cFec').value=cfg.fecha||'';
+  $('#cTit').value=cfg.titulo||'';$('#cCau').value=cfg.causa||'';$('#cPre').value=cfg.precio??'';$('#cFec').value=cfg.fecha||'';$('#cPago').value=cfg.pago||'';
 }
 
 /* ---- guardar en este teléfono ---- */
@@ -312,7 +316,7 @@ $('#copiarLibres').addEventListener('click',()=>{const l=[];for(let n=0;n<N;n++)
 $('#copiarDeben').addEventListener('click',()=>{const l=Object.keys(T).map(Number).filter(n=>T[n].estado==='apartado').sort((a,b)=>a-b);
   copy(l.length?`Boletos apartados sin pagar (${l.length}):\n`+l.map(n=>`#${p2(n)} ${T[n].nombre}${T[n].tel?' ('+T[n].tel+')':''}`).join('\n'):'Todos los boletos apartados ya están pagados.')});
 $('#cfgForm').addEventListener('submit',e=>{e.preventDefault();
-  cfg={titulo:$('#cTit').value.trim()||'Rifa del carro',causa:$('#cCau').value.trim(),precio:Math.max(0,+$('#cPre').value||0),fecha:$('#cFec').value.trim(),dias:cfg.dias||7};
+  cfg={titulo:$('#cTit').value.trim()||'Rifa del carro',causa:$('#cCau').value.trim(),precio:Math.max(0,+$('#cPre').value||0),fecha:$('#cFec').value.trim(),pago:$('#cPago').value.trim(),dias:cfg.dias||7};
   document.activeElement?.blur();saveCfg()});
 
 /* ---- respaldo en archivo ---- */
@@ -362,8 +366,17 @@ const SAINT=new Image();SAINT.src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ
 function drawSaint(c,x,y,h){if(!SAINT.complete||!SAINT.naturalWidth)return 0;const w=h*SAINT.naturalWidth/SAINT.naturalHeight;
   c.save();c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle='#fff';rr(c,x-6,y-6,w+12,h+12,16);c.fill();c.restore();
   c.save();rr(c,x,y,w,h,11);c.clip();c.drawImage(SAINT,x,y,w,h);c.restore();return w+12}
+function payLines(){return String(cfg.pago||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,4)}
+const isNum=l=>(l.match(/\d/g)||[]).length>=8;
+function payHeight(){const L=payLines();return L.length?28+38+L.reduce((a,l)=>a+(isNum(l)?60:44),0)+14:0}
+function payBox(c,x,y,w){const L=payLines();if(!L.length)return 0;const h=payHeight();
+  c.fillStyle='#fdecea';rr(c,x,y,w,h,18);c.fill();c.strokeStyle='#f3c4bf';c.lineWidth=2;c.stroke();
+  let yy=y+28+24;c.fillStyle='#9b2c22';c.font=`600 24px ${BF}`;c.fillText('Para pagar tu boleto',x+30,yy);yy+=14;
+  L.forEach(l=>{if(isNum(l)){yy+=52;c.fillStyle='#1b1513';fit(c,l,w-60,50,800,CF,26);c.fillText(l,x+30,yy);yy+=8}
+    else{yy+=38;c.fillStyle='#1b1513';fit(c,l,w-60,32,700,BF,18);c.fillText(l,x+30,yy);yy+=6}});
+  return h}
 function imgNumeros(){
-  const W=1080,P=50,g=9,cw=(W-2*P-9*g)/10,ch=86,band=396,gy=band+36,H=gy+10*ch+9*g+140;
+  const W=1080,P=50,g=9,cw=(W-2*P-9*g)/10,ch=86,band=396,gy=band+36,H=gy+10*ch+9*g+140+(payHeight()?payHeight()+34:0);
   const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
   c.fillStyle=RED;c.fillRect(0,0,W,band);const sw=drawSaint(c,W-P-Math.round(268*SAINT.naturalWidth/(SAINT.naturalHeight||1)),30,268),TW=W-2*P-(sw?sw+24:0);c.fillStyle='#fff';
   fit(c,cfg.titulo||'Rifa',TW,82,800,CF);c.fillText(cfg.titulo||'Rifa',P,108);
@@ -391,10 +404,10 @@ function imgNumeros(){
   let ly=gy+10*ch+9*g+56;x=P;
   [[GRN,'Pagado'],[YEL,'Apartado, falta pagar'],['#faf6f3','Libre']].forEach(([col,t])=>{c.fillStyle=col;rr(c,x,ly-24,28,28,6);c.fill();if(col==='#faf6f3'){c.strokeStyle='#c9bdb5';c.lineWidth=2;c.stroke()}
     c.fillStyle='#1b1513';c.font=`600 28px ${BF}`;c.fillText(t,x+38,ly);x+=38+c.measureText(t).width+36});
-  c.fillStyle='#857a73';c.font=`400 24px ${BF}`;c.fillText(stamp2(),P,ly+52);
+  const ph=payBox(c,P,ly+34,W-2*P);c.fillStyle='#857a73';c.font=`400 24px ${BF}`;c.fillText(stamp2(),P,ly+52+(ph?ph+34:0));
   return cv}
 function imgLista(){
-  const W=1080,P=48,cg=22,rows=34,rh=38,colW=(W-2*P-2*cg)/3,top=318,H=top+rows*rh+120;
+  const W=1080,P=48,cg=22,rows=34,rh=38,colW=(W-2*P-2*cg)/3,top=318,H=top+rows*rh+120+(payHeight()?payHeight()+34:0);
   const[cv,c]=canvas(W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);const sw=drawSaint(c,W-P-Math.round(196*SAINT.naturalWidth/(SAINT.naturalHeight||1)),26,196),TW=W-2*P-(sw?sw+20:0);
   c.fillStyle=NAVY;const t=(cfg.titulo||'Rifa').toUpperCase();fit(c,t,TW,92,800,CF);c.fillText(t,P,104);
   const sub=[cfg.fecha,cfg.causa].filter(Boolean).join(' · ');
@@ -411,7 +424,7 @@ function imgLista(){
     if(b){c.fillStyle=NAVY;const s=p2(n)+'.'+String(b.nombre).toUpperCase();fit(c,s,mw,fs,700,CF,14);c.fillText(s,tx,y)}
     else{c.fillStyle=NAVY;c.font=`700 ${fs}px ${CF}`;c.fillText(p2(n)+'.',tx,y);const w=c.measureText(p2(n)+'. ').width;c.fillStyle='#9a96b3';c.font=`600 24px ${BF}`;c.fillText('disponible',tx+w,y)}}
   const ly=top+rows*rh+50;check(c,P,ly-22,26);c.fillStyle='#5d5a85';c.font=`600 26px ${BF}`;c.fillText('Pagado · sin palomita: apartado, falta pagar',P+36,ly);
-  c.font=`400 22px ${BF}`;c.fillStyle='#8c88a8';c.fillText(stamp2(),P,ly+42);
+  const ph=payBox(c,P,ly+30,W-2*P);c.font=`400 22px ${BF}`;c.fillStyle='#8c88a8';c.fillText(stamp2(),P,ly+42+(ph?ph+34:0));
   return cv}
 function dataBlob(u){const[h,d]=u.split(','),bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/png'})}
 function showImg(url){$('#ipImg').src=url;$('#ipop').hidden=false}
